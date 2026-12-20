@@ -78,7 +78,7 @@ cd dashboard && npm install
    cp .env.dummy .env
    ```
 2. Open `.env` and fill in your API keys:
-   - `TWITTERAPI_KEY` — from [twitterapi.io](https://twitterapi.io)
+   - For X keyword collection, set `TWITTER_PROVIDER=blipbird` and `BLIPBIRD_API_KEY`. This is a paid search per returned post, including results above `MAX_POSTS` on the last page. Omitting the selector preserves `TWITTERAPI_KEY` for the discontinued TwitterAPI.io endpoint.
    - `BRIGHTDATA_API_KEY` — from [BrightData](https://brightdata.com) (Account Settings > API tokens)
    - `OPENROUTER_API_KEY` — from [OpenRouter](https://openrouter.ai/keys)
 3. Never commit `.env` (it's already in `.gitignore`)

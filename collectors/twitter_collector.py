@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import requests
 
 from collectors.config import (
-    TWITTERAPI_KEY, TWITTER_SEARCH_URL, MAX_POSTS, RAW_DIR,
+    TWITTERAPI_KEY, TWITTER_SEARCH_URL, MAX_POSTS, RAW_DIR, validate_keys,
 )
 from collectors.retry_utils import retry_with_backoff, check_response_retryable
 from collectors.file_utils import save_json_atomic
@@ -63,6 +63,7 @@ def _search_page(query, cursor=None):
         RetryableError: On transient HTTP errors (429, 5xx).
         requests.HTTPError: On non-retryable HTTP errors.
     """
+    validate_keys("twitter")
     params = {"query": query, "queryType": "Latest"}
     if cursor:
         params["cursor"] = cursor
@@ -72,7 +73,10 @@ def _search_page(query, cursor=None):
         headers={"x-api-key": TWITTERAPI_KEY},
         params=params,
         timeout=30,
+        allow_redirects=False,
     )
+    if 300 <= resp.status_code < 400:
+        raise requests.HTTPError("Unexpected search redirect", response=resp)
     check_response_retryable(resp)
     return resp.json()
 
@@ -94,6 +98,7 @@ def collect_twitter(keywords):
     all_posts = []
     query = " OR ".join(keywords)
     cursor = None
+    seen_cursors = set()
     page = 0
 
     logger.info("Searching Twitter for: %s", query)
@@ -122,6 +127,10 @@ def collect_twitter(keywords):
         # Check for next page
         if data.get("has_next_page") and data.get("next_cursor"):
             cursor = data["next_cursor"]
+            if cursor in seen_cursors:
+                logger.warning("Search returned a repeated cursor, stopping pagination.")
+                break
+            seen_cursors.add(cursor)
         else:
             break
 

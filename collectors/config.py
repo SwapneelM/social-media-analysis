@@ -15,12 +15,17 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
 
 # --- API Keys ---
-TWITTERAPI_KEY = os.getenv("TWITTERAPI_KEY", "")
+TWITTER_PROVIDER = os.getenv("TWITTER_PROVIDER", "twitterapi")
+TWITTER_KEY_NAME = "BLIPBIRD_API_KEY" if TWITTER_PROVIDER == "blipbird" else "TWITTERAPI_KEY"
+TWITTERAPI_KEY = os.getenv(TWITTER_KEY_NAME, "").strip()
 BRIGHTDATA_API_KEY = os.getenv("BRIGHTDATA_API_KEY", "")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 
 # --- API Endpoints ---
-TWITTER_SEARCH_URL = "https://api.twitterapi.io/twitter/tweet/advanced_search"
+TWITTER_SEARCH_URL = {
+    "twitterapi": "https://api.twitterapi.io/twitter/tweet/advanced_search",
+    "blipbird": "https://api.blipbird.com/twitter/tweet/advanced_search",
+}.get(TWITTER_PROVIDER)
 BRIGHTDATA_TRIGGER_URL = "https://api.brightdata.com/datasets/v3/trigger"
 BRIGHTDATA_PROGRESS_URL = "https://api.brightdata.com/datasets/v3/progress"
 BRIGHTDATA_SNAPSHOT_URL = "https://api.brightdata.com/datasets/v3/snapshot"
@@ -60,8 +65,10 @@ def validate_keys(*required_keys):
     Raises:
         SystemExit: If any required key is missing or empty.
     """
+    if 'twitter' in required_keys and not TWITTER_SEARCH_URL:
+        sys.exit("TWITTER_PROVIDER must be twitterapi or blipbird")
     key_map = {
-        'twitter': ('TWITTERAPI_KEY', TWITTERAPI_KEY),
+        'twitter': (TWITTER_KEY_NAME, TWITTERAPI_KEY),
         'brightdata': ('BRIGHTDATA_API_KEY', BRIGHTDATA_API_KEY),
         'openrouter': ('OPENROUTER_API_KEY', OPENROUTER_API_KEY),
     }
